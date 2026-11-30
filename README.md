@@ -30,7 +30,7 @@ An empty value means "no fingerprint", for example on a plain-HTTP connection. A
 The names are deliberately not `$http_*`. Without the module, nginx would silently resolve such a name to a client-controlled request header (`$http_ssl_ja3_hash` → `Ssl-Ja3-Hash`). A config that uses `$tls_*` without `load_module` fails at `nginx -t` instead.
 
 ## Requirements
-- **nginx 1.30.x** (tested: 1.30.6), built with `--with-compat` and `--with-http_ssl_module`. For HTTP/3 also `--with-http_v3_module`.
+- **nginx 1.30.x** (tested: 1.30.6 and 1.30.8), built with `--with-compat` and `--with-http_ssl_module`. For HTTP/3 also `--with-http_v3_module`.
 - **OpenSSL ≥ 3.5.** A stock build or the distribution's package works; no patches are needed.
 - **Build gates.** The build fails on OpenSSL < 3.5 (the extension list needs `msg_callback`, which nginx's QUIC compat layer for older OpenSSL takes over) and when nginx uses that compat layer. BoringSSL, LibreSSL and AWS-LC are not supported.
 
@@ -38,7 +38,7 @@ The names are deliberately not `$http_*`. Without the module, nginx would silent
 The module must be built against the same nginx version and configure options (`--with-compat`) as the nginx that loads it.
 
 ```sh
-cd nginx-1.30.6
+cd nginx-1.30.8
 ./configure --with-compat --with-http_ssl_module --with-http_v2_module \
     --with-http_v3_module --add-dynamic-module=/path/to/nginx-ja-fingerprint
 make modules
@@ -105,7 +105,7 @@ What the unit tests cover:
 - **Handshakes:** HelloRetryRequest and session resumption, with real in-memory handshakes.
 - **Parser:** every truncation of a raw ClientHello.
 
-Integration tests (stock nginx 1.30.6 with the module, Alpine 3.24 and OpenSSL 3.5.9; a release build and a debug+ASan build):
+Integration tests (stock nginx 1.30.8 with the module, Alpine 3.24 and OpenSSL 3.5.9; a release build and a debug+ASan build):
 
 ```sh
 docker build -f tests/docker/Dockerfile.integration -t tmp-ja-integ .
@@ -145,7 +145,7 @@ What to check on nginx and OpenSSL updates, and which nginx internals the module
   - FoxIO's own Python and Rust tools print `99` instead (pcap `tls-non-ascii-alpn.pcapng` in FoxIO-LLC/ja4 c6469a7).
   - Effect: different JA4 values for clients with unusual ALPN values. Browsers send `h2`, `http/1.1` and `h3`, which are not affected.
   - Todo: report the inconsistency upstream at FoxIO-LLC/ja4 (no issue link yet).
-- **nginx 1.30.6 with clang 22 on musl (test builds only).**
+- **nginx 1.30.x with clang 22 on musl (test builds only).**
   - `src/event/ngx_event_udp.c:143` fails with `-Wsign-compare -Werror`. The debug+ASan build therefore uses `-Wno-sign-compare`.
   - The release build uses gcc and stays fully `-Werror`.
   - Todo: check for an existing nginx issue, or report it (no link yet).

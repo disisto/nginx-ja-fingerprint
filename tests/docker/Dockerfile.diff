@@ -7,7 +7,7 @@
 # Differential test: reference = phuslu/nginx-ssl-fingerprint e72f932 plus
 # tests/diff/nginx-ssl-fingerprint-quic-pool.patch (a local fix for
 # phuslu#87, the HTTP/3 stream-pool use-after-free), with patched OpenSSL
-# 3.5.9 and patched nginx 1.30.6, i.e. the setup this module replaces.
+# 3.5.9 and patched nginx (same version as the integration image), i.e. the setup this module replaces.
 # Built on top of the integration image, which already has our module
 # (/opt/rel), the clients and the unpatched nginx source.
 #
@@ -36,7 +36,7 @@ COPY tests/diff/nginx-ssl-fingerprint-quic-pool.patch /ref/quic-pool.patch
 RUN echo "$QUIC_POOL_PATCH_SHA256  /ref/quic-pool.patch" | sha256sum -c - \
  && patch -p1 -d /ref/fp < /ref/quic-pool.patch \
  && patch -p1 -d /ref/openssl < /ref/fp/patches/openssl-3.5.6.patch \
- && cp -a /build/nginx-1.30.6 /ref/nginx \
+ && cp -a /build/nginx-* /ref/nginx \
  && patch -p1 -d /ref/nginx < /ref/fp/patches/release-1.30.0.patch
 
 RUN cd /ref/nginx \

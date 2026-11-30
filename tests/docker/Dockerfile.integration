@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Roberto Di Sisto
 
-# Integration tests: stock nginx 1.30.6 + this module against Alpine 3.24's
+# Integration tests: stock nginx 1.30.8 + this module against Alpine 3.24's
 # stock OpenSSL 3.5.9. Two builds:
 #  - release: gcc, the usual toolchain for nginx on Alpine; nginx's default gcc flags are
 #    -W -Wall -Wpointer-arith -Wno-unused-parameter -Werror (-W = -Wextra);
@@ -41,10 +41,10 @@ RUN apk add --no-cache \
         tcpdump=4.99.6-r1 \
         llvm22=22.1.3-r1
 
-# nginx 1.30.6; checksum verified against nginx.org's PGP signature
-# (key D6786CE303D9A9022998DC6CC8464D549AF75C0A, Sergey Kandaurov) on 2026-11-08.
-ARG NGINX_VERSION=1.30.6
-ARG NGINX_SHA256=3cf46f5ed7504d460125866b7bea99fb357f31d887e2e63b35503310e9b8b6c8
+# nginx 1.30.8; checksum verified against nginx.org's PGP signature
+# (key D6786CE303D9A9022998DC6CC8464D549AF75C0A, Sergey Kandaurov) on 2026-11-30.
+ARG NGINX_VERSION=1.30.8
+ARG NGINX_SHA256=f867314ada32e717b949930859656c48a72dc6657aec598db58af2f98a40e1c1
 RUN curl -fsSL https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz -o /tmp/nginx.tgz \
  && echo "${NGINX_SHA256}  /tmp/nginx.tgz" | sha256sum -c - \
  && mkdir /build && tar -C /build -xzf /tmp/nginx.tgz && rm /tmp/nginx.tgz
