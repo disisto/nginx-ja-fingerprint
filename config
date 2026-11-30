@@ -1,0 +1,23 @@
+# nginx-ja-fingerprint
+# https://github.com/disisto/nginx-ja-fingerprint
+#
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Roberto Di Sisto
+
+ngx_addon_name=ngx_http_tls_ja_module
+
+if [ "$HTTP_SSL" != YES ]; then
+    echo "$0: error: ngx_http_tls_ja_module requires --with-http_ssl_module"
+    exit 1
+fi
+
+ngx_module_type=HTTP
+ngx_module_name=ngx_http_tls_ja_module
+ngx_module_incs="$ngx_addon_dir/src"
+ngx_module_deps="$ngx_addon_dir/src/ja_fp.h $ngx_addon_dir/src/ja_ssl.h"
+ngx_module_srcs="$ngx_addon_dir/src/ngx_http_tls_ja_module.c \
+                 $ngx_addon_dir/src/ja_fp.c \
+                 $ngx_addon_dir/src/ja_ssl.c"
+ngx_module_libs=
+
+. auto/module

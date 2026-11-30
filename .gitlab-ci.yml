@@ -1,0 +1,67 @@
+# nginx-ja-fingerprint
+# https://github.com/disisto/nginx-ja-fingerprint
+#
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Roberto Di Sisto
+
+# nginx-ja-fingerprint CI: lint, unit tests (+ASan/UBSan/LSan), fuzz smoke run,
+# integration (release + debug/ASan nginx). Nothing is deployed.
+# All test containers/images carry the tmp- prefix and are removed at the end.
+
+stages:
+  - test
+
+variables:
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_BUILDKIT: "0"
+
+# Images come straight from Docker Hub, pinned by digest.
+
+.docker:
+  image: docker:27.5.1@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce
+  services:
+    - name: docker:27.5.1@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce
+      alias: docker
+  interruptible: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+unit:
+  extends: .docker
+  stage: test
+  script:
+    - docker build -f tests/docker/Dockerfile.unit -t tmp-ja-unit-$CI_JOB_ID .
+    - docker run --rm --name tmp-ja-unit-$CI_JOB_ID tmp-ja-unit-$CI_JOB_ID sh -c 'make vectors-foxio lint test test-asan && make fuzz FUZZ_SECONDS=120'
+  after_script:
+    - docker rmi -f tmp-ja-unit-$CI_JOB_ID || true
+
+integration:
+  extends: .docker
+  stage: test
+  script:
+    - docker build -f tests/docker/Dockerfile.integration -t tmp-ja-integ-$CI_JOB_ID .
+    - docker run --rm --name tmp-ja-integ-$CI_JOB_ID tmp-ja-integ-$CI_JOB_ID
+  after_script:
+    - docker rmi -f tmp-ja-integ-$CI_JOB_ID || true
+
+# Builds the patched OpenSSL + phuslu reference; manual. Without a JA3 map file
+# mounted at /map, the map columns read "(no map)".
+diff:
+  extends: .docker
+  stage: test
+  rules:
+    - if: '$CI_COMMIT_BRANCH || $CI_COMMIT_TAG'
+      when: manual
+      allow_failure: true
+  script:
+    - docker build -f tests/docker/Dockerfile.integration -t tmp-ja-integ-$CI_JOB_ID .
+    - docker build --build-arg BASE=tmp-ja-integ-$CI_JOB_ID -f tests/docker/Dockerfile.diff -t tmp-ja-diff-$CI_JOB_ID .
+    - mkdir -p build/diff
+    - docker run --rm --name tmp-ja-diff-$CI_JOB_ID -v "$PWD/build/diff:/out" tmp-ja-diff-$CI_JOB_ID
+  after_script:
+    - docker rmi -f tmp-ja-diff-$CI_JOB_ID tmp-ja-integ-$CI_JOB_ID || true
+  artifacts:
+    paths:
+      - build/diff/

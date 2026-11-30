@@ -1,0 +1,33 @@
+# nginx-ja-fingerprint
+# https://github.com/disisto/nginx-ja-fingerprint
+#
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Roberto Di Sisto
+
+# Unit tests, lint and fuzzing against Alpine 3.24's stock OpenSSL.
+# Build: docker build -f tests/docker/Dockerfile.unit -t tmp-ja-unit .
+# git + tshark: `make vectors-foxio` (fetches FoxIO's pcaps at a pinned commit).
+# DEP_PROXY: optional registry prefix for the base image (empty = Docker Hub).
+ARG DEP_PROXY=
+FROM ${DEP_PROXY}alpine:3.24@sha256:3f4d6b32e26703c6082839234f43769d5046b3ac7c910033911d1e71d8cd630a
+
+RUN apk add --no-cache \
+        openssl-dev=3.5.9-r1 \
+        clang22=22.1.3-r2 \
+        compiler-rt=22.1.3-r0 \
+        musl-dev=1.2.6-r3 \
+        gcc=15.2.0-r5 \
+        make=4.4.1-r4 \
+        pkgconf=2.5.1-r0 \
+        cppcheck=2.21.0-r0 \
+        python3=3.14.10-r2 \
+        llvm22=22.1.3-r1 \
+        git=2.54.1-r0 \
+        tshark=4.6.9-r0
+
+# symbolized stacks; tests/fuzz/lsan.supp matches by function name
+ENV ASAN_SYMBOLIZER_PATH=/usr/lib/llvm22/bin/llvm-symbolizer
+
+ENV CC=clang
+WORKDIR /src
+COPY . /src

@@ -1,0 +1,9 @@
+# nginx-ja-fingerprint
+# https://github.com/disisto/nginx-ja-fingerprint
+#
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Roberto Di Sisto
+
+# libFuzzer on musl: its own RSS-watch thread (FuzzerDriver.cpp StartRssThread) is
+# reported at exit. Not module code.
+leak:fuzzer::StartRssThread

@@ -1,0 +1,49 @@
+# nginx-ja-fingerprint
+# https://github.com/disisto/nginx-ja-fingerprint
+#
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Roberto Di Sisto
+
+# Differential test: reference = phuslu/nginx-ssl-fingerprint e72f932 plus
+# tests/diff/nginx-ssl-fingerprint-quic-pool.patch (a local fix for
+# phuslu#87, the HTTP/3 stream-pool use-after-free), with patched OpenSSL
+# 3.5.9 and patched nginx 1.30.6, i.e. the setup this module replaces.
+# Built on top of the integration image, which already has our module
+# (/opt/rel), the clients and the unpatched nginx source.
+#
+#   docker build -f tests/docker/Dockerfile.integration -t tmp-ja-integ .
+#   docker build -f tests/docker/Dockerfile.diff --build-arg BASE=tmp-ja-integ -t tmp-ja-diff .
+#   docker run --rm --name tmp-ja-diff-run \
+#     -v <map file>:/map:ro -v "$PWD/build:/out" tmp-ja-diff
+#
+# <map file> (optional): a JA3 map in nginx map syntax ("<md5> <type>; # comment").
+ARG BASE=tmp-ja-integ
+FROM ${BASE}
+
+RUN apk add --no-cache git=2.54.1-r0 perl=5.42.3-r0 patch=2.8.1-r0
+
+# tag openssl-3.5.9 → commit (checked, a moved tag fails the build)
+ARG OPENSSL_COMMIT=45e844fa2a14ec92d146bd8f5778ac130b6625fb
+ARG PHUSLU_COMMIT=e72f932b630717939b508b58e5b4a48ec014adf3
+ARG QUIC_POOL_PATCH_SHA256=ecda30a2c6bcdcb996e0b3cd25ab23573caba2ee5e2c460025ab84905f90f5ce
+
+RUN git clone -q --depth 1 -b openssl-3.5.9 https://github.com/openssl/openssl /ref/openssl \
+ && test "$(git -C /ref/openssl rev-parse HEAD)" = "$OPENSSL_COMMIT" \
+ && git clone -q https://github.com/phuslu/nginx-ssl-fingerprint /ref/fp \
+ && git -C /ref/fp checkout -q "$PHUSLU_COMMIT"
+
+COPY tests/diff/nginx-ssl-fingerprint-quic-pool.patch /ref/quic-pool.patch
+RUN echo "$QUIC_POOL_PATCH_SHA256  /ref/quic-pool.patch" | sha256sum -c - \
+ && patch -p1 -d /ref/fp < /ref/quic-pool.patch \
+ && patch -p1 -d /ref/openssl < /ref/fp/patches/openssl-3.5.6.patch \
+ && cp -a /build/nginx-1.30.6 /ref/nginx \
+ && patch -p1 -d /ref/nginx < /ref/fp/patches/release-1.30.0.patch
+
+RUN cd /ref/nginx \
+ && ./configure --prefix=/opt/ref --with-compat --with-http_ssl_module \
+      --with-http_v2_module --with-http_v3_module \
+      --with-openssl=/ref/openssl --with-openssl-opt=enable-tls1_3 \
+      --add-module=/ref/fp \
+ && make -j"$(nproc)" && make install
+
+CMD ["python3", "-I", "/module/tests/diff/run_diff.py"]

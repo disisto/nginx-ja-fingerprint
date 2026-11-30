@@ -1,0 +1,74 @@
+# nginx-ja-fingerprint
+# https://github.com/disisto/nginx-ja-fingerprint
+#
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Roberto Di Sisto
+
+# Integration tests: stock nginx 1.30.6 + this module against Alpine 3.24's
+# stock OpenSSL 3.5.9. Two builds:
+#  - release: gcc, the usual toolchain for nginx on Alpine; nginx's default gcc flags are
+#    -W -Wall -Wpointer-arith -Wno-unused-parameter -Werror (-W = -Wextra);
+#  - debug + ASan/UBSan: clang (gcc has no ASan runtime on musl), with
+#    -Wno-sign-compare for nginx's own ngx_event_udp.c (README "Known issues").
+#    ASan errors are fatal. UBSan is recoverable here, because nginx core has
+#    UB-by-design reports (e.g. ngx_output_chain.c:70 function-pointer type,
+#    ngx_http_huff_encode.c:227 unaligned load); run.py fails on UBSan
+#    reports at module source locations. The module code itself runs under
+#    non-recoverable UBSan in the unit tests.
+#
+#   docker build -f tests/docker/Dockerfile.integration -t tmp-ja-integ .
+#   docker run --rm --name tmp-ja-integ-run tmp-ja-integ
+#   docker rmi tmp-ja-integ
+# DEP_PROXY: optional registry prefix for the base image (empty = Docker Hub).
+ARG DEP_PROXY=
+FROM ${DEP_PROXY}alpine:3.24@sha256:3f4d6b32e26703c6082839234f43769d5046b3ac7c910033911d1e71d8cd630a
+
+RUN apk add --no-cache \
+        openssl-dev=3.5.9-r1 \
+        openssl=3.5.9-r1 \
+        pcre2-dev=10.49-r0 \
+        zlib-dev=1.4-r0 \
+        linux-headers=7.0.0-r1 \
+        clang22=22.1.3-r2 \
+        compiler-rt=22.1.3-r0 \
+        gcc=15.2.0-r5 \
+        musl-dev=1.2.6-r3 \
+        make=4.4.1-r4 \
+        curl=8.23.0-r0 \
+        python3=3.14.10-r2 \
+        py3-aioquic=1.3.0-r2 \
+        tshark=4.6.9-r0 \
+        tcpdump=4.99.6-r1 \
+        llvm22=22.1.3-r1
+
+# nginx 1.30.6; checksum verified against nginx.org's PGP signature
+# (key D6786CE303D9A9022998DC6CC8464D549AF75C0A, Sergey Kandaurov) on 2026-11-08.
+ARG NGINX_VERSION=1.30.6
+ARG NGINX_SHA256=3cf46f5ed7504d460125866b7bea99fb357f31d887e2e63b35503310e9b8b6c8
+RUN curl -fsSL https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz -o /tmp/nginx.tgz \
+ && echo "${NGINX_SHA256}  /tmp/nginx.tgz" | sha256sum -c - \
+ && mkdir /build && tar -C /build -xzf /tmp/nginx.tgz && rm /tmp/nginx.tgz
+
+COPY . /module
+
+ENV NGX_COMMON="--with-compat --with-http_ssl_module --with-http_v2_module \
+    --with-http_v3_module --add-dynamic-module=/module"
+
+# release
+RUN cd /build/nginx-${NGINX_VERSION} \
+ && ./configure --prefix=/opt/rel $NGX_COMMON \
+ && make -j"$(nproc)" && make install && make clean
+
+# debug + ASan/UBSan
+RUN cd /build/nginx-${NGINX_VERSION} \
+ && ./configure --prefix=/opt/asan $NGX_COMMON --with-debug \
+      --with-cc=clang \
+      --with-cc-opt="-Wno-sign-compare -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=address" \
+      --with-ld-opt="-fsanitize=address,undefined" \
+ && make -j"$(nproc)" && make install && make clean
+
+# symbolized sanitizer stacks (run.py matches module function names)
+ENV ASAN_SYMBOLIZER_PATH=/usr/lib/llvm22/bin/llvm-symbolizer
+
+WORKDIR /module
+CMD ["python3", "-I", "/module/tests/integration/run.py"]
