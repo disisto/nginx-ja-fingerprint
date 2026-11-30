@@ -1,0 +1,44 @@
+# nginx-ja-fingerprint
+# https://github.com/disisto/nginx-ja-fingerprint
+#
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Roberto Di Sisto
+
+# Creates a GitHub release for every pushed tag v*. The source of truth is GitLab; tags
+# arrive here through the push mirror. The release notes are the tag's section in
+# CHANGELOG.md ("## v0.2.0 (2026-12-01)" up to the next "## "). No third-party actions:
+# only the gh CLI that ships with the runner and the built-in GITHUB_TOKEN.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create release from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG exists already, nothing to do."
+            exit 0
+          fi
+          gh api "repos/$REPO/contents/CHANGELOG.md?ref=$TAG" -H "Accept: application/vnd.github.raw" > CHANGELOG.md
+          awk -v tag="$TAG" '
+            /^## / { if (found) exit; if ($2 == tag) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section '## $TAG' at $TAG"
+            exit 1
+          fi
+          gh release create "$TAG" --repo "$REPO" --verify-tag --title "nginx-ja-fingerprint $TAG" --notes-file notes.md
