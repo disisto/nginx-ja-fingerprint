@@ -18,8 +18,8 @@ These are downloaded by the test tooling at pinned versions and are not part of 
 |---|---|---|
 | FoxIO-LLC/ja4 `pcap/` at c6469a7 (packet captures) | `make vectors-foxio` derives unit-test vectors and fuzz seeds into `build/` | The repository's license files cover its software: JA4 under BSD-3-Clause (`LICENSE-JA4`), JA4+ under the FoxIO License 1.1 (`LICENSE`). Neither names the `pcap/` directory, so data derived from it is **not redistributed** here. |
 | [phuslu/nginx-ssl-fingerprint](https://github.com/phuslu/nginx-ssl-fingerprint) e72f932, including its OpenSSL and nginx patches | `tests/docker/Dockerfile.diff` (reference build) | BSD-2-Clause, Copyright (C) 2020-2024 Phus Lu |
-| [nginx](https://nginx.org) 1.30.8 | test builds | BSD-2-Clause, Copyright (C) Igor Sysoev, Nginx, Inc. |
-| [OpenSSL](https://www.openssl.org) 3.5.9 | tests (Alpine package, and sources for the reference build) | Apache License 2.0 |
+| [nginx](https://nginx.org) 1.30.9 | test builds | BSD-2-Clause, Copyright (C) Igor Sysoev, Nginx, Inc. |
+| [OpenSSL](https://www.openssl.org) 3.5.10 and 3.5.9 | tests (Alpine package 3.5.10; sources of 3.5.9 for the reference build) | Apache License 2.0 |
 | Alpine Linux packages (clang/LLVM, gcc, curl, aioquic, tshark/Wireshark, tcpdump, cppcheck, …) | test images | each package's own license; Wireshark/tshark (GPL-2.0) is only run as a separate tool |
 
 ## Not implemented

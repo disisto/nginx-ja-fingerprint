@@ -32,6 +32,7 @@ import run as integ  # noqa: E402
 import aioquic.tls as atls  # noqa: E402
 
 OUT = "/out"
+NGINX_VERSION = __import__("glob").glob("/build/nginx-1.*")[0].rsplit("-", 1)[1]
 MAP = "/map"
 
 SERVERS = {
@@ -335,9 +336,9 @@ def main():
 
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     report.append("# Diff report: nginx-ja-fingerprint vs phuslu e72f932 (+ quic-pool patch)\n")
-    report.append("Generated %s by `tests/diff/run_diff.py`. Both servers ran nginx 1.30.6 in the same container and saw the same client configurations.\n" % now)
+    report.append("Generated %s by `tests/diff/run_diff.py`. Both servers ran nginx %s in the same container and saw the same client configurations.\n" % (now, NGINX_VERSION))
     report.append("- **old:** phuslu/nginx-ssl-fingerprint e72f932, plus the quic-pool patch from `tests/diff/` (fix for phuslu#87), with patched OpenSSL 3.5.9 and patched nginx.")
-    report.append("- **new:** ngx_http_tls_ja_module (this repo), stock nginx, stock Alpine OpenSSL 3.5.9.")
+    report.append("- **new:** ngx_http_tls_ja_module (this repo), stock nginx, stock Alpine OpenSSL 3.5.10.")
     report.append("- **Wireshark:** 4.6.9, from a tcpdump capture of the same connections.")
     report.append("- **Map:** JA3 map file at /map (%s entries)\n"
                   % (len(m) if m is not None else "not mounted"))

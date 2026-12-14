@@ -1,7 +1,7 @@
 # Maintenance: nginx and OpenSSL updates
 
 ## Assumptions about nginx internals
-The module relies on the following points. They were checked against nginx 1.30.6 and again against 1.30.8 (2026-11-30, unchanged). Re-check them on every nginx update.
+The module relies on the following points. They were checked against nginx 1.30.6, and again against 1.30.8 (2026-11-30) and 1.30.9 (2026-12-15), unchanged. Re-check them on every nginx update.
 
 1. **How nginx sets its client-hello callback.** For http, nginx sets it only in `ngx_http_ssl_merge_srv_conf`, through `ngx_ssl_set_client_hello_callback()`:
    - it passes `arg = NULL`;

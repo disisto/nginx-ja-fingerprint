@@ -30,7 +30,7 @@ An empty value means "no fingerprint", for example on a plain-HTTP connection. A
 The names are deliberately not `$http_*`. Without the module, nginx would silently resolve such a name to a client-controlled request header (`$http_ssl_ja3_hash` → `Ssl-Ja3-Hash`). A config that uses `$tls_*` without `load_module` fails at `nginx -t` instead.
 
 ## Requirements
-- **nginx 1.30.x** (tested: 1.30.6 and 1.30.8), built with `--with-compat` and `--with-http_ssl_module`. For HTTP/3 also `--with-http_v3_module`.
+- **nginx 1.30.x** (tested: 1.30.6, 1.30.8 and 1.30.9), built with `--with-compat` and `--with-http_ssl_module`. For HTTP/3 also `--with-http_v3_module`.
 - **OpenSSL ≥ 3.5.** A stock build or the distribution's package works; no patches are needed.
 - **Build gates.** The build fails on OpenSSL < 3.5 (the extension list needs `msg_callback`, which nginx's QUIC compat layer for older OpenSSL takes over) and when nginx uses that compat layer. BoringSSL, LibreSSL and AWS-LC are not supported.
 
@@ -38,7 +38,7 @@ The names are deliberately not `$http_*`. Without the module, nginx would silent
 The module must be built against the same nginx version and configure options (`--with-compat`) as the nginx that loads it.
 
 ```sh
-cd nginx-1.30.8
+cd nginx-1.30.9
 ./configure --with-compat --with-http_ssl_module --with-http_v2_module \
     --with-http_v3_module --add-dynamic-module=/path/to/nginx-ja-fingerprint
 make modules
@@ -93,7 +93,7 @@ make test-asan       # the same under ASan/UBSan/LSan
 make lint
 make fuzz FUZZ_SECONDS=600   # libFuzzer (clang)
 
-# the same in a defined environment (Alpine 3.24, stock OpenSSL 3.5.9):
+# the same in a defined environment (Alpine 3.24, stock OpenSSL 3.5.10):
 docker build -f tests/docker/Dockerfile.unit -t tmp-ja-unit .
 docker run --rm --name tmp-ja-unit-run tmp-ja-unit sh -c 'make vectors-foxio lint test test-asan'
 docker rmi tmp-ja-unit
@@ -105,7 +105,7 @@ What the unit tests cover:
 - **Handshakes:** HelloRetryRequest and session resumption, with real in-memory handshakes.
 - **Parser:** every truncation of a raw ClientHello.
 
-Integration tests (stock nginx 1.30.8 with the module, Alpine 3.24 and OpenSSL 3.5.9; a release build and a debug+ASan build):
+Integration tests (stock nginx 1.30.9 with the module, Alpine 3.24 and OpenSSL 3.5.10; a release build and a debug+ASan build):
 
 ```sh
 docker build -f tests/docker/Dockerfile.integration -t tmp-ja-integ .

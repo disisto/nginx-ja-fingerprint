@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Tests and docs: integration tests on nginx 1.30.9 (security release) and Alpine's OpenSSL 3.5.10. Module code unchanged; the nginx internals listed in docs/MAINTENANCE.md are unchanged in 1.30.9. The diff report states the nginx version it ran with.
 - Tests and docs: integration tests on nginx 1.30.8 (security release). Module code unchanged; the nginx internals listed in docs/MAINTENANCE.md are unchanged between 1.30.6 and 1.30.8.
 
 ## v0.1.0 (2026-11-30)
